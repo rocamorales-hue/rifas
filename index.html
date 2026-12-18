@@ -155,6 +155,7 @@ let tab = 'tablero';
 let actual = null;
 
 const $ = id => document.getElementById(id);
+const fmt = n => n === 100 ? '00' : String(n).padStart(2,'0');
 const money = n => '$' + Number(n || 0).toLocaleString('es-MX');
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(t){ const m=$('msg'); m.textContent=t; m.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>m.style.display='none',2200); }
@@ -218,7 +219,7 @@ function render(){
   boletos.forEach(b => {
     const c = document.createElement('div');
     c.className = 'cell ' + b.estado;
-    c.innerHTML = '<span>' + b.n + '</span>' + (b.nombre ? '<small>' + esc(b.nombre.split(' ')[0]) + '</small>' : '');
+    c.innerHTML = '<span>' + fmt(b.n) + '</span>' + (b.nombre ? '<small>' + esc(b.nombre.split(' ')[0]) + '</small>' : '');
     c.onclick = () => abrirBoleto(b.n);
     g.appendChild(c);
   });
@@ -236,7 +237,7 @@ function renderLista(){
   if (!items.length){ cont.innerHTML = '<div class="empty">Nada por aquí 👌</div>'; return; }
 
   if (est === 'Libre'){
-    cont.innerHTML = '<div class="row"><div class="who">' + items.map(b => b.n).join(', ') + '</div></div>';
+    cont.innerHTML = '<div class="row"><div class="who">' + items.map(b => fmt(b.n)).join(', ') + '</div></div>';
     return;
   }
   items.forEach(b => {
@@ -245,17 +246,17 @@ function renderLista(){
     if (est === 'Apartado' && b.tel){
       const tel = b.tel.replace(/\D/g,'');
       const full = tel.length === 10 ? '52' + tel : tel;
-      const txt = 'Hola ' + b.nombre.split(' ')[0] + ', te recuerdo que tienes el boleto #' + b.n + ' de la rifa de ' + (config.premio||'la rifa') + ' (' + money(config.precio) + '). ¡Gracias!';
+      const txt = 'Hola ' + b.nombre.split(' ')[0] + ', te recuerdo que tienes el boleto #' + fmt(b.n) + ' de la rifa de ' + (config.premio||'la rifa') + ' (' + money(config.precio) + '). ¡Gracias!';
       extra = '<a target="_blank" rel="noopener" href="https://wa.me/' + full + '?text=' + encodeURIComponent(txt) + '">WhatsApp</a>';
     }
-    r.innerHTML = '<div class="num">#' + b.n + '</div><div class="who"><b>' + esc(b.nombre || '(sin nombre)') + '</b>' +
+    r.innerHTML = '<div class="num">#' + fmt(b.n) + '</div><div class="who"><b>' + esc(b.nombre || '(sin nombre)') + '</b>' +
       (b.tel ? '<small>' + esc(b.tel) + '</small>' : '') + '</div>' + extra +
       (est === 'Apartado' ? '<button data-pag="' + b.n + '">Marcar pagado</button>' : '<button class="sec" data-ed="' + b.n + '">Editar</button>');
     cont.appendChild(r);
   });
   cont.querySelectorAll('[data-pag]').forEach(x => x.onclick = async () => {
     const b = boletos.find(z => z.n === +x.dataset.pag);
-    if (await enviar({ accion:'guardar', n:b.n, nombre:b.nombre, tel:b.tel, estado:'Pagado' })) toast('Boleto ' + b.n + ' pagado ✔');
+    if (await enviar({ accion:'guardar', n:b.n, nombre:b.nombre, tel:b.tel, estado:'Pagado' })) toast('Boleto ' + fmt(b.n) + ' pagado ✔');
   });
   cont.querySelectorAll('[data-ed]').forEach(x => x.onclick = () => abrirBoleto(+x.dataset.ed));
 }
@@ -263,7 +264,7 @@ function renderLista(){
 /* ====== MODAL BOLETO ====== */
 function abrirBoleto(n){
   actual = boletos.find(b => b.n === n);
-  $('bNum').textContent = '#' + n;
+  $('bNum').textContent = '#' + fmt(n);
   $('fNombre').value = actual.nombre;
   $('fTel').value = actual.tel;
   $('fEstado').value = actual.estado === 'Libre' ? 'Pagado' : actual.estado;
@@ -279,10 +280,10 @@ $('bGuardar').onclick = async () => {
   const estado = $('fEstado').value;
   if (estado !== 'Libre' && !nombre){ toast('Escribe el nombre'); return; }
   const ok = await enviar({ accion:'guardar', n:actual.n, nombre, tel:$('fTel').value.trim(), estado });
-  if (ok){ cerrar('mBoleto'); toast('Boleto ' + actual.n + ' guardado ✔'); }
+  if (ok){ cerrar('mBoleto'); toast('Boleto ' + fmt(actual.n) + ' guardado ✔'); }
 };
 $('bLiberar').onclick = async () => {
-  if (!confirm('¿Liberar el boleto ' + actual.n + '? Se borra el nombre.')) return;
+  if (!confirm('¿Liberar el boleto ' + fmt(actual.n) + '? Se borra el nombre.')) return;
   if (await enviar({ accion:'guardar', n:actual.n, estado:'Libre' })){ cerrar('mBoleto'); toast('Boleto liberado'); }
 };
 $('fNombre').addEventListener('keydown', e => { if (e.key === 'Enter') $('bGuardar').click(); });
@@ -373,7 +374,7 @@ function dibujarImagen(){
       ctx.fillStyle = 'rgba(0,0,0,.38)'; rr(ctx, x, y, s, s, 16); ctx.fill();
       ctx.fillStyle = '#3f7a62'; ctx.font = '600 38px system-ui, Arial, sans-serif';
     }
-    ctx.textBaseline = 'middle'; ctx.fillText(String(b.n), x + s/2, y + s/2 + 2);
+    ctx.textBaseline = 'middle'; ctx.fillText(fmt(b.n), x + s/2, y + s/2 + 2);
     if (!libre){
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(x+16, y+s-16); ctx.lineTo(x+s-16, y+16); ctx.stroke();
