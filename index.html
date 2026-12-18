@@ -6,159 +6,228 @@
 <title>Control de Rifa</title>
 <style>
   :root{--bg:#0f1530;--card:#19214a;--line:#2b3566;--tx:#eef1ff;--mut:#9aa6d6;
-        --libre:#1fb36b;--apart:#f0a92b;--pago:#e5484d;--acc:#6c8cff}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
-  header{padding:14px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-  header h1{font-size:18px;margin:0;flex:1;min-width:180px}
-  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--acc);color:#fff;font-weight:600}
+        --ok:#1fb36b;--debe:#f0a92b;--sel:#4c7dff;--acc:#6c8cff;--bad:#d64545}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:90px}
+  header{padding:12px 14px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+  header h1{font-size:18px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:11px 16px;background:var(--acc);color:#fff;font-weight:700}
+  button:active{transform:scale(.97)}
   button.sec{background:var(--card);border:1px solid var(--line);color:var(--tx)}
-  button.red{background:#c0392b}
-  main{max-width:900px;margin:0 auto;padding:14px}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
-  .stat b{display:block;font-size:22px}
-  .stat span{font-size:12px;color:var(--mut)}
-  .money{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px}
-  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-  .tabs button{background:var(--card);border:1px solid var(--line);color:var(--mut)}
+  button.ok{background:var(--ok)} button.debe{background:var(--debe);color:#2a1d00} button.bad{background:transparent;color:#ff8d8d;border:1px solid #6b2a2a}
+  button.ico{padding:9px 12px}
+  main{max-width:820px;margin:0 auto;padding:12px}
+  .hint{background:#1d2c63;border:1px solid #3a4c93;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;display:flex;gap:10px;align-items:center}
+  .hint b{color:#ffd24a} .hint span{flex:1} .hint button{padding:4px 10px;font-size:12px}
+  .err{background:#4a1d1d;border:1px solid #8a3434;border-radius:12px;padding:12px;margin-bottom:10px;display:none}
+  .err .btns{margin-top:8px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer}
+  .stat b{display:block;font-size:24px} .stat span{font-size:12px;color:var(--mut)}
+  .stat.l b{color:#cfd8ff} .stat.d b{color:var(--debe)} .stat.p b{color:var(--ok)}
+  .money{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px}
+  .search{position:relative;margin-bottom:10px}
+  .search input{padding-left:38px;margin:0}
+  .search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-style:normal}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+  .tabs button{background:var(--card);border:1px solid var(--line);color:var(--mut);padding:10px 4px;font-size:13px;border-radius:10px}
   .tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-  .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
-  .cell{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:clamp(12px,3vw,20px);cursor:pointer;border:2px solid transparent;user-select:none;overflow:hidden}
-  .cell small{font-size:clamp(7px,1.6vw,10px);font-weight:500;max-width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cell.Libre{background:var(--libre)}
-  .cell.Apartado{background:var(--apart);color:#241a00}
-  .cell.Pagado{background:var(--pago)}
-  .legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin:10px 0 0;flex-wrap:wrap}
-  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-  .list{display:flex;flex-direction:column;gap:6px}
-  .row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-  .row .num{font-weight:800;min-width:42px;font-size:18px}
-  .row .who{flex:1;min-width:0}
-  .row .who small{display:block;color:var(--mut)}
-  .row a{color:#fff;background:#25a244;text-decoration:none;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600}
-  .row button{padding:6px 10px;font-size:13px}
-  input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0c1230;color:var(--tx);font:inherit;margin-top:4px}
-  label{font-size:13px;color:var(--mut);display:block;margin-top:10px}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+  .tabs em{font-style:normal;background:#0003;border-radius:10px;padding:1px 7px;margin-left:3px;font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+  .cell{aspect-ratio:1;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:clamp(12px,3.2vw,20px);cursor:pointer;border:2px solid transparent;user-select:none;overflow:hidden;line-height:1.1}
+  .cell small{font-size:clamp(7px,1.7vw,10px);font-weight:600;max-width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell.Libre{background:#1c2656;border:2px dashed #3d4a8a;color:#d6ddff}
+  .cell.Apartado{background:var(--debe);color:#2a1d00}
+  .cell.Pagado{background:var(--ok);color:#fff}
+  .cell.sel{background:var(--sel);border:2px solid #fff;color:#fff;transform:scale(1.06)}
+  .cell.dim{opacity:.2}
+  .legend{display:flex;gap:12px;font-size:13px;color:var(--mut);margin:12px 0 0;flex-wrap:wrap}
+  .legend i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:5px;vertical-align:-2px}
+  .person{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .person .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .person .ph b{font-size:17px} .person .tot{font-weight:800;font-size:18px}
+  .person small{color:var(--mut)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .chip{padding:7px 11px;border-radius:9px;font-weight:800;background:#0c1230;border:1px solid var(--line);color:#fff;font-size:15px}
+  .chip.free{background:#1c2656;border:1px dashed #3d4a8a}
+  .chip.sel{background:var(--sel);border-color:#fff}
+  .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .acts a,.acts button{flex:1;text-align:center;text-decoration:none;color:#fff;background:#25a244;padding:10px;border-radius:10px;font-weight:700;font-size:14px;min-width:120px}
+  .acts button{background:var(--ok)}
+  .sum{color:var(--mut);font-size:14px;margin:0 2px 10px}
+  .empty{color:var(--mut);text-align:center;padding:30px 10px}
+  input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0c1230;color:var(--tx);font:inherit;margin-top:5px}
+  label{font-size:13px;color:var(--mut);display:block;margin-top:12px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;padding:0;z-index:20}
   .modal.show{display:flex}
-  .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:400px;max-height:92vh;overflow:auto}
-  .box h2{margin:0 0 4px}
-  .btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
-  .btns button{flex:1}
-  .empty{color:var(--mut);text-align:center;padding:24px}
-  #msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 16px;border-radius:20px;display:none;z-index:20;font-size:14px}
-  .preview{text-align:center}
-  .preview img{max-width:100%;max-height:60vh;border-radius:10px;border:1px solid var(--line)}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:18px;width:100%;max-width:460px;max-height:94vh;overflow:auto}
+  @media(min-width:600px){.modal{align-items:center;padding:14px}.box{border-radius:16px}}
+  .box h2{margin:0 0 2px;font-size:20px} .box p{margin:4px 0 0;color:var(--mut);font-size:14px}
+  .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .btns button{flex:1;min-width:120px}
+  .big button{padding:15px 10px;font-size:16px}
+  .tot-line{margin-top:12px;font-size:16px;text-align:center;font-weight:700}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .seg button{background:#0c1230;border:2px solid var(--line);color:var(--mut)}
+  .seg button.on.d{background:var(--debe);color:#2a1d00;border-color:var(--debe)}
+  .seg button.on.p{background:var(--ok);color:#fff;border-color:var(--ok)}
+  #bar{position:fixed;left:0;right:0;bottom:0;background:#142057;border-top:2px solid var(--sel);padding:10px 12px;display:none;z-index:10;gap:8px;align-items:center}
+  #bar.show{display:flex}
+  #bar .t{flex:1;min-width:0;font-size:14px} #bar .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #msg{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#000d;padding:9px 18px;border-radius:22px;display:none;z-index:30;font-size:14px;max-width:90%;text-align:center}
+  .preview{text-align:center} .preview img{max-width:100%;max-height:58vh;border-radius:10px;border:1px solid var(--line)}
+  .help li{margin:8px 0;font-size:15px} .help ul{padding-left:20px;margin:8px 0}
+  .loading{text-align:center;color:var(--mut);padding:40px}
 </style>
 </head>
 <body>
 <header>
   <h1>🎟️ Rifa — <span id="tPremio">…</span></h1>
-  <button class="sec" id="bRefrescar">↻ Actualizar</button>
-  <button class="sec" id="bConfig">⚙️</button>
-  <button id="bImagen">📸 Imagen de libres</button>
+  <button class="sec ico" id="bAyuda" title="Ayuda">❓</button>
+  <button class="sec ico" id="bRefrescar" title="Actualizar">↻</button>
+  <button class="sec ico" id="bConfig" title="Configuración">⚙️</button>
 </header>
 
 <main>
+  <div class="err" id="err">
+    <b>⚠️ No se pudo conectar.</b> <span id="errTxt"></span>
+    <div class="btns"><button id="eReint">Reintentar</button><button class="sec" id="eCambiar">Cambiar URL / clave</button></div>
+  </div>
+
+  <div class="hint" id="hint">
+    <span>👆 <b>Toca los números libres</b> (con borde punteado), pon el nombre y elige si ya pagó. Puedes tocar varios para la misma persona.</span>
+    <button class="sec" id="hintX">Entendido</button>
+  </div>
+
   <div class="stats">
-    <div class="stat"><b id="sLibres">0</b><span>Libres</span></div>
-    <div class="stat"><b id="sApart">0</b><span>Sin pagar</span></div>
-    <div class="stat"><b id="sPagados">0</b><span>Pagados</span></div>
-    <div class="stat"><b id="sTotal">0</b><span>Vendidos</span></div>
+    <div class="stat l" data-go="libres"><b id="sLibres">0</b><span>Libres</span></div>
+    <div class="stat d" data-go="deben"><b id="sDeben">0</b><span>Sin pagar</span></div>
+    <div class="stat p" data-go="pagaron"><b id="sPagados">0</b><span>Pagados</span></div>
   </div>
   <div class="money">
     <span>💰 Cobrado: <b id="mCobrado">$0</b></span>
     <span>⏳ Por cobrar: <b id="mPorCobrar">$0</b></span>
-    <span>🎯 Meta (100): <b id="mMeta">$0</b></span>
+    <span>🎯 Meta: <b id="mMeta">$0</b></span>
   </div>
 
+  <div class="search"><i>🔍</i><input id="q" placeholder="Buscar por nombre o número…" autocomplete="off"></div>
+
   <div class="tabs">
-    <button data-t="tablero" class="on">Tablero</button>
-    <button data-t="nopago">No han pagado</button>
-    <button data-t="pagaron">Pagaron</button>
-    <button data-t="libres">Libres</button>
+    <button data-t="tablero" class="on">🎟️ Tablero</button>
+    <button data-t="deben">⏳ Deben <em id="nDeben">0</em></button>
+    <button data-t="pagaron">✅ Pagaron <em id="nPag">0</em></button>
+    <button data-t="libres">🟦 Libres <em id="nLib">0</em></button>
   </div>
 
   <div id="vTablero">
     <div class="grid" id="grid"></div>
     <div class="legend">
-      <span><i style="background:var(--libre)"></i>Libre</span>
-      <span><i style="background:var(--apart)"></i>Apartado (no ha pagado)</span>
-      <span><i style="background:var(--pago)"></i>Pagado</span>
+      <span><i style="background:#1c2656;border:2px dashed #3d4a8a"></i>Libre</span>
+      <span><i style="background:var(--debe)"></i>Apartado, no ha pagado</span>
+      <span><i style="background:var(--ok)"></i>Pagado</span>
+      <span><i style="background:var(--sel)"></i>Seleccionado</span>
     </div>
+    <div class="btns" style="margin-top:18px"><button id="bImagen" class="sec">📸 Imagen de boletos libres para mandar</button></div>
   </div>
-  <div id="vLista" class="list" style="display:none"></div>
+  <div id="vLista" style="display:none"></div>
 </main>
 
-<!-- Modal boleto -->
-<div class="modal" id="mBoleto"><div class="box">
-  <h2>Boleto <span id="bNum"></span></h2>
-  <label>Nombre de la persona</label>
-  <input id="fNombre" placeholder="Nombre completo" autocomplete="off">
-  <label>Teléfono (opcional, para recordatorio por WhatsApp)</label>
-  <input id="fTel" type="tel" placeholder="662 123 4567">
+<!-- Barra de selección -->
+<div id="bar">
+  <div class="t"><b id="barNums"></b><span id="barTot"></span></div>
+  <button class="sec" id="barLimpiar">Limpiar</button>
+  <button id="barSeguir">Continuar →</button>
+</div>
+
+<!-- Modal: registrar venta -->
+<div class="modal" id="mReg"><div class="box">
+  <h2 id="rTitulo">Vender boletos</h2>
+  <p id="rSub"></p>
+  <label>¿A nombre de quién?</label>
+  <input id="rNombre" placeholder="Nombre de la persona" list="nombres" autocomplete="off">
+  <datalist id="nombres"></datalist>
+  <label>Teléfono (opcional, sirve para recordarle por WhatsApp)</label>
+  <input id="rTel" type="tel" placeholder="662 123 4567">
+  <div class="tot-line" id="rTot"></div>
+  <div class="btns big">
+    <button class="ok" id="rPago">✅ Ya pagó</button>
+    <button class="debe" id="rDebe">⏳ Apartar (aún no paga)</button>
+  </div>
+  <div class="btns"><button class="sec" id="rCancel">Cancelar</button></div>
+</div></div>
+
+<!-- Modal: detalle de boleto ocupado -->
+<div class="modal" id="mDet"><div class="box">
+  <h2>Boleto <span id="dNum"></span></h2>
+  <label>Nombre</label><input id="dNombre" autocomplete="off">
+  <label>Teléfono</label><input id="dTel" type="tel">
   <label>Estado</label>
-  <select id="fEstado">
-    <option value="Libre">Libre</option>
-    <option value="Apartado">Apartado (no ha pagado)</option>
-    <option value="Pagado">Pagado</option>
-  </select>
-  <div class="btns">
-    <button class="sec" id="bCancelar">Cancelar</button>
-    <button id="bGuardar">Guardar</button>
-  </div>
-  <div class="btns"><button class="red" id="bLiberar">Liberar boleto</button></div>
+  <div class="seg"><button class="d" id="dDebe">⏳ No ha pagado</button><button class="p" id="dPago">✅ Pagado</button></div>
+  <div class="btns big"><button id="dGuardar">💾 Guardar</button></div>
+  <div class="btns"><button class="sec" id="dCancel">Cerrar</button><button class="bad" id="dLiberar">🗑 Liberar boleto</button></div>
 </div></div>
 
-<!-- Modal config -->
+<!-- Modal: configuración -->
 <div class="modal" id="mConfig"><div class="box">
-  <h2>Configuración</h2>
+  <h2>⚙️ Configuración</h2>
+  <p>Estos datos salen en la imagen que mandas.</p>
   <label>Premio</label><input id="cPremio">
-  <label>Precio por boleto ($)</label><input id="cPrecio" type="number" min="0">
-  <label>Fecha del sorteo (texto, ej. "31 de enero")</label><input id="cFecha">
-  <label>Contacto para la imagen (ej. WhatsApp)</label><input id="cContacto">
-  <label>Nota para la imagen</label><input id="cNota">
-  <div class="btns">
-    <button class="sec" id="cCancelar">Cancelar</button>
-    <button id="cGuardar">Guardar</button>
-  </div>
-  <div class="btns"><button class="sec" id="cSalir">Cambiar conexión / cerrar sesión</button></div>
+  <label>Precio por boleto ($)</label><input id="cPrecio" type="number" min="0" inputmode="numeric">
+  <label>Fecha del sorteo (ej. 31 de diciembre)</label><input id="cFecha">
+  <label>Tu contacto (ej. WhatsApp 662 123 4567)</label><input id="cContacto">
+  <label>Nota (ej. Se sortea al vender los 100 boletos)</label><input id="cNota">
+  <div class="btns big"><button id="cGuardar">Guardar</button></div>
+  <div class="btns"><button class="sec" id="cCancelar">Cancelar</button><button class="sec" id="cSalir">Cerrar sesión</button></div>
 </div></div>
 
-<!-- Modal imagen -->
+<!-- Modal: imagen -->
 <div class="modal" id="mImagen"><div class="box preview">
   <h2>Boletos libres</h2>
-  <p style="color:var(--mut);font-size:13px;margin:0 0 10px">Sin nombres de personas. Lista para mandar.</p>
-  <img id="imgPrev" alt="Boletos libres">
-  <div class="btns">
-    <button class="sec" id="iCerrar">Cerrar</button>
-    <button id="iDescargar">⬇️ Descargar</button>
-  </div>
+  <p>Sin nombres de personas. Lista para mandar por WhatsApp.</p>
+  <img id="imgPrev" alt="Boletos libres" style="margin-top:10px">
+  <div class="btns big"><button id="iDescargar">⬇️ Descargar imagen</button></div>
   <div class="btns"><button id="iCompartir" class="sec">📤 Compartir</button><button id="iCopiar" class="sec">📋 Copiar cuenta</button></div>
+  <div class="btns"><button class="sec" id="iCerrar">Cerrar</button></div>
+</div></div>
+
+<!-- Modal: ayuda -->
+<div class="modal" id="mAyuda"><div class="box help">
+  <h2>¿Cómo se usa?</h2>
+  <ul>
+    <li><b>Vender:</b> toca uno o varios números libres → <i>Continuar</i> → nombre → <i>Ya pagó</i> o <i>Apartar</i>.</li>
+    <li><b>Cobrar a quien debe:</b> pestaña <i>Deben</i>. Ahí ves a cada persona con sus números, el total y un botón de WhatsApp y de <i>Marcar pagados</i>.</li>
+    <li><b>Corregir:</b> toca un número ocupado para cambiar nombre, estado o liberarlo.</li>
+    <li><b>Buscar:</b> escribe un nombre o número arriba.</li>
+    <li><b>Imagen:</b> botón <i>📸</i> al final del tablero (no muestra nombres).</li>
+  </ul>
+  <div class="btns"><button id="aCerrar">Listo</button></div>
 </div></div>
 
 <div id="msg"></div>
 
 <script>
-/* ====== CONEXIÓN ======
-   Pega aquí la URL de tu Web App de Apps Script (termina en /exec).
-   Si la dejas vacía, la página te la pedirá y la guardará en este navegador. */
+/* ====== CONEXIÓN ====== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbz6QbjabaZs80WUFe8b0GF_OLfZWdE2Hv9PTxNA5EDP7DxpTJk9a5NNQY5d16SxNGv1/exec';
 
-const LS = { url: 'rifa_url', clave: 'rifa_clave' };
+const LS = { url: 'rifa_url', clave: 'rifa_clave', hint: 'rifa_hint' };
 let url = API_URL || localStorage.getItem(LS.url) || '';
 let clave = localStorage.getItem(LS.clave) || '';
 let config = { premio: '', precio: 0, fecha: '', contacto: '', nota: '' };
 let boletos = [];
 let tab = 'tablero';
-let actual = null;
+let sel = new Set();
+let detN = null, detEstado = 'Apartado';
+let busq = '';
 
 const $ = id => document.getElementById(id);
-const fmt = n => n === 100 ? '00' : String(n).padStart(2,'0');
+const fmt = n => n === 100 ? '00' : String(n).padStart(2, '0');
 const money = n => '$' + Number(n || 0).toLocaleString('es-MX');
+const norm = s => String(s || '').trim().toLowerCase();
+const lista = a => a.map(fmt).join(', ');
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(t){ const m=$('msg'); m.textContent=t; m.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>m.style.display='none',2200); }
+function toast(t, ms){ const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => m.style.display = 'none', ms || 2400); }
+function abrir(id){ $(id).classList.add('show'); }
+function cerrar(id){ $(id).classList.remove('show'); }
 
 function pedirConexion(){
   if (!API_URL){
@@ -166,133 +235,241 @@ function pedirConexion(){
     if (!u) return false;
     url = u.trim(); localStorage.setItem(LS.url, url);
   }
-  const k = prompt('Clave del sistema:', clave);
+  const k = prompt('Escribe la clave del sistema:', clave);
   if (!k) return false;
   clave = k.trim(); localStorage.setItem(LS.clave, clave);
   return true;
 }
+function mostrarError(t){ $('errTxt').textContent = t; $('err').style.display = 'block'; }
 
 async function cargar(){
-  if (!url || !clave){ if(!pedirConexion()) return; }
+  if (!url || !clave){ if (!pedirConexion()){ mostrarError('Falta la URL o la clave.'); return; } }
+  $('grid').innerHTML = boletos.length ? $('grid').innerHTML : '<div class="loading" style="grid-column:1/-1">Cargando boletos…</div>';
   try{
     const r = await fetch(url + '?k=' + encodeURIComponent(clave));
     const d = await r.json();
     if (!d.ok){
-      toast(d.error || 'Error');
-      if (d.error === 'Clave incorrecta'){ localStorage.removeItem(LS.clave); clave=''; setTimeout(cargar,300); }
+      if (d.error === 'Clave incorrecta'){ localStorage.removeItem(LS.clave); clave = ''; mostrarError('La clave no coincide con la de Code.gs.'); }
+      else mostrarError(d.error || 'Error desconocido');
       return;
     }
+    $('err').style.display = 'none';
     aplicar(d);
-  }catch(e){ toast('No se pudo conectar. Revisa la URL.'); }
+  }catch(e){ mostrarError('Revisa tu internet y que la implementación tenga acceso "Cualquier usuario".'); }
 }
 
-async function enviar(payload){
+async function enviar(payload, aplicarResp = true){
   try{
     const r = await fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
       body: JSON.stringify({ k: clave, ...payload }) });
     const d = await r.json();
-    if (!d.ok){ toast(d.error || 'Error al guardar'); return false; }
-    aplicar(d); return true;
-  }catch(e){ toast('Error de conexión'); return false; }
+    if (!d.ok){ toast(d.error || 'No se pudo guardar'); return false; }
+    if (aplicarResp) aplicar(d);
+    return d;
+  }catch(e){ toast('Sin conexión: no se guardó'); return false; }
 }
 
-function aplicar(d){
-  config = d.config; boletos = d.boletos;
-  render();
-}
+function aplicar(d){ config = d.config; boletos = d.boletos; render(); }
 
 /* ====== RENDER ====== */
+const por = e => boletos.filter(b => b.estado === e);
+function coincide(b){
+  if (!busq) return true;
+  const q = norm(busq);
+  return norm(b.nombre).includes(q) || fmt(b.n) === q.padStart(2,'0') || String(b.n) === q;
+}
+
 function render(){
   $('tPremio').textContent = config.premio || 'Rifa';
-  const por = e => boletos.filter(b => b.estado === e);
-  const libres = por('Libre'), apart = por('Apartado'), pag = por('Pagado');
-  $('sLibres').textContent = libres.length;
-  $('sApart').textContent = apart.length;
-  $('sPagados').textContent = pag.length;
-  $('sTotal').textContent = apart.length + pag.length;
+  const libres = por('Libre'), deben = por('Apartado'), pag = por('Pagado');
+  $('sLibres').textContent = libres.length; $('sDeben').textContent = deben.length; $('sPagados').textContent = pag.length;
+  $('nLib').textContent = libres.length; $('nDeben').textContent = deben.length; $('nPag').textContent = pag.length;
   const p = Number(config.precio) || 0;
   $('mCobrado').textContent = money(pag.length * p);
-  $('mPorCobrar').textContent = money(apart.length * p);
+  $('mPorCobrar').textContent = money(deben.length * p);
   $('mMeta').textContent = money(100 * p);
 
+  // nombres para autocompletar
+  const dl = $('nombres'); dl.innerHTML = '';
+  [...new Set(boletos.map(b => b.nombre.trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b,'es'))
+    .forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+
+  // tablero
   const g = $('grid'); g.innerHTML = '';
   boletos.forEach(b => {
     const c = document.createElement('div');
-    c.className = 'cell ' + b.estado;
-    c.innerHTML = '<span>' + fmt(b.n) + '</span>' + (b.nombre ? '<small>' + esc(b.nombre.split(' ')[0]) + '</small>' : '');
-    c.onclick = () => abrirBoleto(b.n);
+    c.className = 'cell ' + b.estado + (sel.has(b.n) ? ' sel' : '') + (busq && !coincide(b) ? ' dim' : '');
+    c.innerHTML = '<span>' + fmt(b.n) + '</span>' + (sel.has(b.n) ? '<small>✓</small>' : (b.nombre ? '<small>' + esc(b.nombre.split(' ')[0]) + '</small>' : ''));
+    c.onclick = () => tocar(b.n);
     g.appendChild(c);
   });
 
   $('vTablero').style.display = tab === 'tablero' ? '' : 'none';
   $('vLista').style.display = tab === 'tablero' ? 'none' : '';
   if (tab !== 'tablero') renderLista();
+  renderBarra();
+}
+
+function renderBarra(){
+  const nums = [...sel].sort((a,b) => a - b);
+  $('bar').classList.toggle('show', nums.length > 0);
+  if (!nums.length) return;
+  $('barNums').textContent = (nums.length === 1 ? 'Boleto ' : 'Boletos ') + lista(nums);
+  $('barTot').textContent = nums.length + ' × ' + money(config.precio) + ' = ' + money(nums.length * (Number(config.precio) || 0));
+}
+
+function grupos(estado){
+  const m = new Map();
+  boletos.filter(b => b.estado === estado && coincide(b)).forEach(b => {
+    const k = norm(b.nombre) || ('#' + b.n);
+    if (!m.has(k)) m.set(k, { nombre: b.nombre || '(sin nombre)', tel: '', nums: [] });
+    const g = m.get(k); g.nums.push(b.n); if (!g.tel && b.tel) g.tel = b.tel;
+  });
+  return [...m.values()].sort((a,b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
 function renderLista(){
   const cont = $('vLista'); cont.innerHTML = '';
-  const est = { nopago:'Apartado', pagaron:'Pagado', libres:'Libre' }[tab];
-  let items = boletos.filter(b => b.estado === est);
-  if (est !== 'Libre') items.sort((a,b) => a.nombre.localeCompare(b.nombre, 'es') || a.n - b.n);
-  if (!items.length){ cont.innerHTML = '<div class="empty">Nada por aquí 👌</div>'; return; }
+  const precio = Number(config.precio) || 0;
 
-  if (est === 'Libre'){
-    cont.innerHTML = '<div class="row"><div class="who">' + items.map(b => fmt(b.n)).join(', ') + '</div></div>';
+  if (tab === 'libres'){
+    const libres = por('Libre').filter(coincide);
+    if (!libres.length){ cont.innerHTML = '<div class="empty">No hay boletos libres 🎉</div>'; return; }
+    cont.innerHTML = '<p class="sum">' + libres.length + ' boletos libres. Toca los que quieras vender.</p>';
+    const ch = document.createElement('div'); ch.className = 'chips';
+    libres.forEach(b => {
+      const x = document.createElement('button'); x.className = 'chip free' + (sel.has(b.n) ? ' sel' : ''); x.textContent = fmt(b.n);
+      x.onclick = () => tocar(b.n); ch.appendChild(x);
+    });
+    cont.appendChild(ch);
+    const bt = document.createElement('div'); bt.className = 'btns';
+    bt.innerHTML = '<button class="sec" id="copiarLibres">📋 Copiar lista de libres</button>';
+    cont.appendChild(bt);
+    $('copiarLibres').onclick = () => {
+      const t = 'Boletos libres de la rifa de ' + (config.premio || '') + ': ' + lista(por('Libre').map(b => b.n));
+      navigator.clipboard.writeText(t).then(() => toast('Lista copiada'));
+    };
     return;
   }
-  items.forEach(b => {
-    const r = document.createElement('div'); r.className = 'row';
-    let extra = '';
-    if (est === 'Apartado' && b.tel){
-      const tel = b.tel.replace(/\D/g,'');
-      const full = tel.length === 10 ? '52' + tel : tel;
-      const txt = 'Hola ' + b.nombre.split(' ')[0] + ', te recuerdo que tienes el boleto #' + fmt(b.n) + ' de la rifa de ' + (config.premio||'la rifa') + ' (' + money(config.precio) + '). ¡Gracias!';
-      extra = '<a target="_blank" rel="noopener" href="https://wa.me/' + full + '?text=' + encodeURIComponent(txt) + '">WhatsApp</a>';
+
+  const estado = tab === 'deben' ? 'Apartado' : 'Pagado';
+  const gs = grupos(estado);
+  if (!gs.length){ cont.innerHTML = '<div class="empty">' + (busq ? 'Sin resultados' : (estado === 'Apartado' ? 'Nadie debe nada 👌' : 'Aún no hay pagos')) + '</div>'; return; }
+  const nb = gs.reduce((s,g) => s + g.nums.length, 0);
+  cont.innerHTML = '<p class="sum">' + gs.length + (gs.length === 1 ? ' persona' : ' personas') + ' · ' + nb + ' boletos · ' + money(nb * precio) + (estado === 'Apartado' ? ' por cobrar' : ' cobrados') + '</p>';
+
+  gs.forEach(g => {
+    const nums = g.nums.sort((a,b) => a - b);
+    const card = document.createElement('div'); card.className = 'person';
+    card.innerHTML = '<div class="ph"><b>' + esc(g.nombre) + '</b><span class="tot">' + money(nums.length * precio) + '</span></div>' +
+      (g.tel ? '<small>' + esc(g.tel) + '</small>' : '') + '<div class="chips"></div><div class="acts"></div>';
+    const chips = card.querySelector('.chips');
+    nums.forEach(n => { const x = document.createElement('button'); x.className = 'chip'; x.textContent = fmt(n); x.onclick = () => abrirDetalle(n); chips.appendChild(x); });
+    const acts = card.querySelector('.acts');
+    if (estado === 'Apartado'){
+      if (g.tel){
+        const t = g.tel.replace(/\D/g,''), full = t.length === 10 ? '52' + t : t;
+        const txt = 'Hola ' + g.nombre.split(' ')[0] + ', te recuerdo que tienes ' + (nums.length === 1 ? 'el boleto ' : 'los boletos ') + lista(nums) +
+          ' de la rifa de ' + (config.premio || 'la rifa') + ' (' + money(nums.length * precio) + '). ¡Gracias!';
+        const a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '💬 Recordar por WhatsApp';
+        a.href = 'https://wa.me/' + full + '?text=' + encodeURIComponent(txt); acts.appendChild(a);
+      }
+      const b = document.createElement('button'); b.textContent = '✅ Marcar ' + (nums.length > 1 ? 'todos ' : '') + 'pagado';
+      b.onclick = () => marcarPagados(g, nums); acts.appendChild(b);
+    } else {
+      const b = document.createElement('button'); b.className = 'sec'; b.style.background = 'var(--card)'; b.style.border = '1px solid var(--line)';
+      b.textContent = '✏️ Editar'; b.onclick = () => abrirDetalle(nums[0]); acts.appendChild(b);
     }
-    r.innerHTML = '<div class="num">#' + fmt(b.n) + '</div><div class="who"><b>' + esc(b.nombre || '(sin nombre)') + '</b>' +
-      (b.tel ? '<small>' + esc(b.tel) + '</small>' : '') + '</div>' + extra +
-      (est === 'Apartado' ? '<button data-pag="' + b.n + '">Marcar pagado</button>' : '<button class="sec" data-ed="' + b.n + '">Editar</button>');
-    cont.appendChild(r);
+    cont.appendChild(card);
   });
-  cont.querySelectorAll('[data-pag]').forEach(x => x.onclick = async () => {
-    const b = boletos.find(z => z.n === +x.dataset.pag);
-    if (await enviar({ accion:'guardar', n:b.n, nombre:b.nombre, tel:b.tel, estado:'Pagado' })) toast('Boleto ' + fmt(b.n) + ' pagado ✔');
-  });
-  cont.querySelectorAll('[data-ed]').forEach(x => x.onclick = () => abrirBoleto(+x.dataset.ed));
 }
 
-/* ====== MODAL BOLETO ====== */
-function abrirBoleto(n){
-  actual = boletos.find(b => b.n === n);
-  $('bNum').textContent = '#' + fmt(n);
-  $('fNombre').value = actual.nombre;
-  $('fTel').value = actual.tel;
-  $('fEstado').value = actual.estado === 'Libre' ? 'Pagado' : actual.estado;
-  $('bLiberar').style.display = actual.estado === 'Libre' ? 'none' : '';
-  $('mBoleto').classList.add('show');
-  setTimeout(() => $('fNombre').focus(), 50);
+/* ====== SELECCIÓN ====== */
+function tocar(n){
+  const b = boletos.find(x => x.n === n);
+  if (b.estado === 'Libre'){
+    sel.has(n) ? sel.delete(n) : sel.add(n);
+    render();
+  } else abrirDetalle(n);
 }
-function cerrar(id){ $(id).classList.remove('show'); }
+$('barLimpiar').onclick = () => { sel.clear(); render(); };
+$('barSeguir').onclick = () => {
+  const nums = [...sel].sort((a,b) => a - b); if (!nums.length) return;
+  $('rTitulo').textContent = nums.length === 1 ? 'Boleto ' + fmt(nums[0]) : nums.length + ' boletos';
+  $('rSub').textContent = lista(nums);
+  $('rTot').textContent = 'Total: ' + money(nums.length * (Number(config.precio) || 0));
+  $('rNombre').value = ''; $('rTel').value = '';
+  abrir('mReg'); setTimeout(() => $('rNombre').focus(), 60);
+};
+$('rNombre').addEventListener('input', () => {
+  const k = norm($('rNombre').value); if (!k) return;
+  const ex = boletos.find(b => norm(b.nombre) === k && b.tel);
+  if (ex && !$('rTel').value) $('rTel').value = ex.tel;
+});
+$('rCancel').onclick = () => cerrar('mReg');
 
-$('bCancelar').onclick = () => cerrar('mBoleto');
-$('bGuardar').onclick = async () => {
-  const nombre = $('fNombre').value.trim();
-  const estado = $('fEstado').value;
-  if (estado !== 'Libre' && !nombre){ toast('Escribe el nombre'); return; }
-  const ok = await enviar({ accion:'guardar', n:actual.n, nombre, tel:$('fTel').value.trim(), estado });
-  if (ok){ cerrar('mBoleto'); toast('Boleto ' + fmt(actual.n) + ' guardado ✔'); }
+async function venderSeleccion(estado){
+  const nombre = $('rNombre').value.trim();
+  if (!nombre){ toast('Escribe el nombre de la persona'); $('rNombre').focus(); return; }
+  const tel = $('rTel').value.trim(), nums = [...sel].sort((a,b) => a - b);
+  cerrar('mReg'); toast('Guardando…', 8000);
+  // se ve al instante
+  nums.forEach(n => { const b = boletos.find(x => x.n === n); b.nombre = nombre; b.tel = tel; b.estado = estado; });
+  sel.clear(); render();
+  let ultimo = null;
+  for (let i = 0; i < nums.length; i++){
+    ultimo = await enviar({ accion:'guardar', n:nums[i], nombre, tel, estado }, i === nums.length - 1);
+    if (!ultimo){ toast('No se guardó todo. Actualizando…'); cargar(); return; }
+  }
+  toast((estado === 'Pagado' ? '✅ Pagado: ' : '⏳ Apartado: ') + nombre + ' · ' + lista(nums));
+}
+$('rPago').onclick = () => venderSeleccion('Pagado');
+$('rDebe').onclick = () => venderSeleccion('Apartado');
+
+async function marcarPagados(g, nums){
+  if (!confirm('¿Marcar como pagado' + (nums.length > 1 ? 's los boletos ' : ' el boleto ') + lista(nums) + ' de ' + g.nombre + '?')) return;
+  toast('Guardando…', 8000);
+  let r = null;
+  for (let i = 0; i < nums.length; i++){
+    const b = boletos.find(x => x.n === nums[i]);
+    r = await enviar({ accion:'guardar', n:b.n, nombre:b.nombre, tel:b.tel, estado:'Pagado' }, i === nums.length - 1);
+    if (!r){ cargar(); return; }
+  }
+  toast('✅ ' + g.nombre + ' ya pagó');
+}
+
+/* ====== DETALLE ====== */
+function setSeg(e){
+  detEstado = e;
+  $('dDebe').className = 'd' + (e === 'Apartado' ? ' on' : '');
+  $('dPago').className = 'p' + (e === 'Pagado' ? ' on' : '');
+}
+function abrirDetalle(n){
+  const b = boletos.find(x => x.n === n); detN = n;
+  $('dNum').textContent = '#' + fmt(n);
+  $('dNombre').value = b.nombre; $('dTel').value = b.tel; setSeg(b.estado === 'Pagado' ? 'Pagado' : 'Apartado');
+  abrir('mDet');
+}
+$('dDebe').onclick = () => setSeg('Apartado');
+$('dPago').onclick = () => setSeg('Pagado');
+$('dCancel').onclick = () => cerrar('mDet');
+$('dGuardar').onclick = async () => {
+  const nombre = $('dNombre').value.trim();
+  if (!nombre){ toast('Escribe el nombre'); return; }
+  cerrar('mDet'); toast('Guardando…', 6000);
+  if (await enviar({ accion:'guardar', n:detN, nombre, tel:$('dTel').value.trim(), estado:detEstado })) toast('✔ Boleto ' + fmt(detN) + ' guardado');
 };
-$('bLiberar').onclick = async () => {
-  if (!confirm('¿Liberar el boleto ' + fmt(actual.n) + '? Se borra el nombre.')) return;
-  if (await enviar({ accion:'guardar', n:actual.n, estado:'Libre' })){ cerrar('mBoleto'); toast('Boleto liberado'); }
+$('dLiberar').onclick = async () => {
+  if (!confirm('¿Liberar el boleto ' + fmt(detN) + '? Se borra el nombre y vuelve a estar disponible.')) return;
+  cerrar('mDet');
+  if (await enviar({ accion:'guardar', n:detN, estado:'Libre' })) toast('Boleto ' + fmt(detN) + ' liberado');
 };
-$('fNombre').addEventListener('keydown', e => { if (e.key === 'Enter') $('bGuardar').click(); });
 
 /* ====== CONFIG ====== */
 $('bConfig').onclick = () => {
   $('cPremio').value = config.premio; $('cPrecio').value = config.precio;
   $('cFecha').value = config.fecha; $('cContacto').value = config.contacto; $('cNota').value = config.nota;
-  $('mConfig').classList.add('show');
+  abrir('mConfig');
 };
 $('cCancelar').onclick = () => cerrar('mConfig');
 $('cGuardar').onclick = async () => {
@@ -301,11 +478,10 @@ $('cGuardar').onclick = async () => {
   if (await enviar({ accion:'config', config:c })){ cerrar('mConfig'); toast('Configuración guardada'); }
 };
 $('cSalir').onclick = () => {
-  localStorage.removeItem(LS.clave); if (!API_URL) localStorage.removeItem(LS.url);
-  location.reload();
+  if (!confirm('¿Cerrar sesión en este dispositivo?')) return;
+  localStorage.removeItem(LS.clave); if (!API_URL) localStorage.removeItem(LS.url); location.reload();
 };
 
-/* ====== IMAGEN DE LIBRES (sin nombres) ====== */
 function rr(ctx, x, y, w, h, r){
   ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
@@ -430,13 +606,24 @@ $('iCompartir').onclick = async () => {
   }catch(e){}
 };
 
-/* ====== TABS y arranque ====== */
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  tab = b.dataset.t;
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  render();
-});
-$('bRefrescar').onclick = cargar;
+
+
+/* ====== NAVEGACIÓN ====== */
+function ir(t){
+  tab = t;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
+  render(); window.scrollTo({ top: 0 });
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => ir(b.dataset.t));
+document.querySelectorAll('.stat').forEach(s => s.onclick = () => ir(s.dataset.go));
+$('q').addEventListener('input', e => { busq = e.target.value; render(); });
+$('bRefrescar').onclick = () => { toast('Actualizando…'); cargar(); };
+$('eReint').onclick = cargar;
+$('eCambiar').onclick = () => { localStorage.removeItem(LS.clave); if (!API_URL) localStorage.removeItem(LS.url); url = API_URL || ''; clave = ''; cargar(); };
+$('bAyuda').onclick = () => abrir('mAyuda');
+$('aCerrar').onclick = () => cerrar('mAyuda');
+$('hintX').onclick = () => { $('hint').style.display = 'none'; localStorage.setItem(LS.hint, '1'); };
+if (localStorage.getItem(LS.hint)) $('hint').style.display = 'none';
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); }));
 cargar();
 </script>
