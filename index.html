@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de Rifa</title>
+<style>
+  :root{--bg:#0f1530;--card:#19214a;--line:#2b3566;--tx:#eef1ff;--mut:#9aa6d6;
+        --libre:#1fb36b;--apart:#f0a92b;--pago:#e5484d;--acc:#6c8cff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+  header{padding:14px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  header h1{font-size:18px;margin:0;flex:1;min-width:180px}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--acc);color:#fff;font-weight:600}
+  button.sec{background:var(--card);border:1px solid var(--line);color:var(--tx)}
+  button.red{background:#c0392b}
+  main{max-width:900px;margin:0 auto;padding:14px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:12px;color:var(--mut)}
+  .money{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs button{background:var(--card);border:1px solid var(--line);color:var(--mut)}
+  .tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+  .cell{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:clamp(12px,3vw,20px);cursor:pointer;border:2px solid transparent;user-select:none;overflow:hidden}
+  .cell small{font-size:clamp(7px,1.6vw,10px);font-weight:500;max-width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell.Libre{background:var(--libre)}
+  .cell.Apartado{background:var(--apart);color:#241a00}
+  .cell.Pagado{background:var(--pago)}
+  .legend{display:flex;gap:14px;font-size:13px;color:var(--mut);margin:10px 0 0;flex-wrap:wrap}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .list{display:flex;flex-direction:column;gap:6px}
+  .row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+  .row .num{font-weight:800;min-width:42px;font-size:18px}
+  .row .who{flex:1;min-width:0}
+  .row .who small{display:block;color:var(--mut)}
+  .row a{color:#fff;background:#25a244;text-decoration:none;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600}
+  .row button{padding:6px 10px;font-size:13px}
+  input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0c1230;color:var(--tx);font:inherit;margin-top:4px}
+  label{font-size:13px;color:var(--mut);display:block;margin-top:10px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+  .modal.show{display:flex}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:400px;max-height:92vh;overflow:auto}
+  .box h2{margin:0 0 4px}
+  .btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .btns button{flex:1}
+  .empty{color:var(--mut);text-align:center;padding:24px}
+  #msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 16px;border-radius:20px;display:none;z-index:20;font-size:14px}
+  .preview{text-align:center}
+  .preview img{max-width:100%;max-height:60vh;border-radius:10px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎟️ Rifa — <span id="tPremio">…</span></h1>
+  <button class="sec" id="bRefrescar">↻ Actualizar</button>
+  <button class="sec" id="bConfig">⚙️</button>
+  <button id="bImagen">📸 Imagen de libres</button>
+</header>
+
+<main>
+  <div class="stats">
+    <div class="stat"><b id="sLibres">0</b><span>Libres</span></div>
+    <div class="stat"><b id="sApart">0</b><span>Sin pagar</span></div>
+    <div class="stat"><b id="sPagados">0</b><span>Pagados</span></div>
+    <div class="stat"><b id="sTotal">0</b><span>Vendidos</span></div>
+  </div>
+  <div class="money">
+    <span>💰 Cobrado: <b id="mCobrado">$0</b></span>
+    <span>⏳ Por cobrar: <b id="mPorCobrar">$0</b></span>
+    <span>🎯 Meta (100): <b id="mMeta">$0</b></span>
+  </div>
+
+  <div class="tabs">
+    <button data-t="tablero" class="on">Tablero</button>
+    <button data-t="nopago">No han pagado</button>
+    <button data-t="pagaron">Pagaron</button>
+    <button data-t="libres">Libres</button>
+  </div>
+
+  <div id="vTablero">
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--libre)"></i>Libre</span>
+      <span><i style="background:var(--apart)"></i>Apartado (no ha pagado)</span>
+      <span><i style="background:var(--pago)"></i>Pagado</span>
+    </div>
+  </div>
+  <div id="vLista" class="list" style="display:none"></div>
+</main>
+
+<!-- Modal boleto -->
+<div class="modal" id="mBoleto"><div class="box">
+  <h2>Boleto <span id="bNum"></span></h2>
+  <label>Nombre de la persona</label>
+  <input id="fNombre" placeholder="Nombre completo" autocomplete="off">
+  <label>Teléfono (opcional, para recordatorio por WhatsApp)</label>
+  <input id="fTel" type="tel" placeholder="662 123 4567">
+  <label>Estado</label>
+  <select id="fEstado">
+    <option value="Libre">Libre</option>
+    <option value="Apartado">Apartado (no ha pagado)</option>
+    <option value="Pagado">Pagado</option>
+  </select>
+  <div class="btns">
+    <button class="sec" id="bCancelar">Cancelar</button>
+    <button id="bGuardar">Guardar</button>
+  </div>
+  <div class="btns"><button class="red" id="bLiberar">Liberar boleto</button></div>
+</div></div>
+
+<!-- Modal config -->
+<div class="modal" id="mConfig"><div class="box">
+  <h2>Configuración</h2>
+  <label>Premio</label><input id="cPremio">
+  <label>Precio por boleto ($)</label><input id="cPrecio" type="number" min="0">
+  <label>Fecha del sorteo (texto, ej. "31 de enero")</label><input id="cFecha">
+  <label>Contacto para la imagen (ej. WhatsApp)</label><input id="cContacto">
+  <label>Nota para la imagen</label><input id="cNota">
+  <div class="btns">
+    <button class="sec" id="cCancelar">Cancelar</button>
+    <button id="cGuardar">Guardar</button>
+  </div>
+  <div class="btns"><button class="sec" id="cSalir">Cambiar conexión / cerrar sesión</button></div>
+</div></div>
+
+<!-- Modal imagen -->
+<div class="modal" id="mImagen"><div class="box preview">
+  <h2>Boletos libres</h2>
+  <p style="color:var(--mut);font-size:13px;margin:0 0 10px">Sin nombres de personas. Lista para mandar.</p>
+  <img id="imgPrev" alt="Boletos libres">
+  <div class="btns">
+    <button class="sec" id="iCerrar">Cerrar</button>
+    <button id="iDescargar">⬇️ Descargar</button>
+  </div>
+  <div class="btns"><button id="iCompartir" class="sec">📤 Compartir</button></div>
+</div></div>
+
+<div id="msg"></div>
+
+<script>
+/* ====== CONEXIÓN ======
+   Pega aquí la URL de tu Web App de Apps Script (termina en /exec).
+   Si la dejas vacía, la página te la pedirá y la guardará en este navegador. */
+const API_URL = '';
+
+const LS = { url: 'rifa_url', clave: 'rifa_clave' };
+let url = API_URL || localStorage.getItem(LS.url) || '';
+let clave = localStorage.getItem(LS.clave) || '';
+let config = { premio: '', precio: 0, fecha: '', contacto: '', nota: '' };
+let boletos = [];
+let tab = 'tablero';
+let actual = null;
+
+const $ = id => document.getElementById(id);
+const money = n => '$' + Number(n || 0).toLocaleString('es-MX');
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(t){ const m=$('msg'); m.textContent=t; m.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>m.style.display='none',2200); }
+
+function pedirConexion(){
+  if (!API_URL){
+    const u = prompt('Pega la URL de tu Web App de Apps Script (termina en /exec):', url);
+    if (!u) return false;
+    url = u.trim(); localStorage.setItem(LS.url, url);
+  }
+  const k = prompt('Clave del sistema:', clave);
+  if (!k) return false;
+  clave = k.trim(); localStorage.setItem(LS.clave, clave);
+  return true;
+}
+
+async function cargar(){
+  if (!url || !clave){ if(!pedirConexion()) return; }
+  try{
+    const r = await fetch(url + '?k=' + encodeURIComponent(clave));
+    const d = await r.json();
+    if (!d.ok){
+      toast(d.error || 'Error');
+      if (d.error === 'Clave incorrecta'){ localStorage.removeItem(LS.clave); clave=''; setTimeout(cargar,300); }
+      return;
+    }
+    aplicar(d);
+  }catch(e){ toast('No se pudo conectar. Revisa la URL.'); }
+}
+
+async function enviar(payload){
+  try{
+    const r = await fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({ k: clave, ...payload }) });
+    const d = await r.json();
+    if (!d.ok){ toast(d.error || 'Error al guardar'); return false; }
+    aplicar(d); return true;
+  }catch(e){ toast('Error de conexión'); return false; }
+}
+
+function aplicar(d){
+  config = d.config; boletos = d.boletos;
+  render();
+}
+
+/* ====== RENDER ====== */
+function render(){
+  $('tPremio').textContent = config.premio || 'Rifa';
+  const por = e => boletos.filter(b => b.estado === e);
+  const libres = por('Libre'), apart = por('Apartado'), pag = por('Pagado');
+  $('sLibres').textContent = libres.length;
+  $('sApart').textContent = apart.length;
+  $('sPagados').textContent = pag.length;
+  $('sTotal').textContent = apart.length + pag.length;
+  const p = Number(config.precio) || 0;
+  $('mCobrado').textContent = money(pag.length * p);
+  $('mPorCobrar').textContent = money(apart.length * p);
+  $('mMeta').textContent = money(100 * p);
+
+  const g = $('grid'); g.innerHTML = '';
+  boletos.forEach(b => {
+    const c = document.createElement('div');
+    c.className = 'cell ' + b.estado;
+    c.innerHTML = '<span>' + b.n + '</span>' + (b.nombre ? '<small>' + esc(b.nombre.split(' ')[0]) + '</small>' : '');
+    c.onclick = () => abrirBoleto(b.n);
+    g.appendChild(c);
+  });
+
+  $('vTablero').style.display = tab === 'tablero' ? '' : 'none';
+  $('vLista').style.display = tab === 'tablero' ? 'none' : '';
+  if (tab !== 'tablero') renderLista();
+}
+
+function renderLista(){
+  const cont = $('vLista'); cont.innerHTML = '';
+  const est = { nopago:'Apartado', pagaron:'Pagado', libres:'Libre' }[tab];
+  let items = boletos.filter(b => b.estado === est);
+  if (est !== 'Libre') items.sort((a,b) => a.nombre.localeCompare(b.nombre, 'es') || a.n - b.n);
+  if (!items.length){ cont.innerHTML = '<div class="empty">Nada por aquí 👌</div>'; return; }
+
+  if (est === 'Libre'){
+    cont.innerHTML = '<div class="row"><div class="who">' + items.map(b => b.n).join(', ') + '</div></div>';
+    return;
+  }
+  items.forEach(b => {
+    const r = document.createElement('div'); r.className = 'row';
+    let extra = '';
+    if (est === 'Apartado' && b.tel){
+      const tel = b.tel.replace(/\D/g,'');
+      const full = tel.length === 10 ? '52' + tel : tel;
+      const txt = 'Hola ' + b.nombre.split(' ')[0] + ', te recuerdo que tienes el boleto #' + b.n + ' de la rifa de ' + (config.premio||'la rifa') + ' (' + money(config.precio) + '). ¡Gracias!';
+      extra = '<a target="_blank" rel="noopener" href="https://wa.me/' + full + '?text=' + encodeURIComponent(txt) + '">WhatsApp</a>';
+    }
+    r.innerHTML = '<div class="num">#' + b.n + '</div><div class="who"><b>' + esc(b.nombre || '(sin nombre)') + '</b>' +
+      (b.tel ? '<small>' + esc(b.tel) + '</small>' : '') + '</div>' + extra +
+      (est === 'Apartado' ? '<button data-pag="' + b.n + '">Marcar pagado</button>' : '<button class="sec" data-ed="' + b.n + '">Editar</button>');
+    cont.appendChild(r);
+  });
+  cont.querySelectorAll('[data-pag]').forEach(x => x.onclick = async () => {
+    const b = boletos.find(z => z.n === +x.dataset.pag);
+    if (await enviar({ accion:'guardar', n:b.n, nombre:b.nombre, tel:b.tel, estado:'Pagado' })) toast('Boleto ' + b.n + ' pagado ✔');
+  });
+  cont.querySelectorAll('[data-ed]').forEach(x => x.onclick = () => abrirBoleto(+x.dataset.ed));
+}
+
+/* ====== MODAL BOLETO ====== */
+function abrirBoleto(n){
+  actual = boletos.find(b => b.n === n);
+  $('bNum').textContent = '#' + n;
+  $('fNombre').value = actual.nombre;
+  $('fTel').value = actual.tel;
+  $('fEstado').value = actual.estado === 'Libre' ? 'Pagado' : actual.estado;
+  $('bLiberar').style.display = actual.estado === 'Libre' ? 'none' : '';
+  $('mBoleto').classList.add('show');
+  setTimeout(() => $('fNombre').focus(), 50);
+}
+function cerrar(id){ $(id).classList.remove('show'); }
+
+$('bCancelar').onclick = () => cerrar('mBoleto');
+$('bGuardar').onclick = async () => {
+  const nombre = $('fNombre').value.trim();
+  const estado = $('fEstado').value;
+  if (estado !== 'Libre' && !nombre){ toast('Escribe el nombre'); return; }
+  const ok = await enviar({ accion:'guardar', n:actual.n, nombre, tel:$('fTel').value.trim(), estado });
+  if (ok){ cerrar('mBoleto'); toast('Boleto ' + actual.n + ' guardado ✔'); }
+};
+$('bLiberar').onclick = async () => {
+  if (!confirm('¿Liberar el boleto ' + actual.n + '? Se borra el nombre.')) return;
+  if (await enviar({ accion:'guardar', n:actual.n, estado:'Libre' })){ cerrar('mBoleto'); toast('Boleto liberado'); }
+};
+$('fNombre').addEventListener('keydown', e => { if (e.key === 'Enter') $('bGuardar').click(); });
+
+/* ====== CONFIG ====== */
+$('bConfig').onclick = () => {
+  $('cPremio').value = config.premio; $('cPrecio').value = config.precio;
+  $('cFecha').value = config.fecha; $('cContacto').value = config.contacto; $('cNota').value = config.nota;
+  $('mConfig').classList.add('show');
+};
+$('cCancelar').onclick = () => cerrar('mConfig');
+$('cGuardar').onclick = async () => {
+  const c = { premio:$('cPremio').value.trim(), precio:Number($('cPrecio').value)||0, fecha:$('cFecha').value.trim(),
+              contacto:$('cContacto').value.trim(), nota:$('cNota').value.trim() };
+  if (await enviar({ accion:'config', config:c })){ cerrar('mConfig'); toast('Configuración guardada'); }
+};
+$('cSalir').onclick = () => {
+  localStorage.removeItem(LS.clave); if (!API_URL) localStorage.removeItem(LS.url);
+  location.reload();
+};
+
+/* ====== IMAGEN DE LIBRES (sin nombres) ====== */
+function rr(ctx, x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function fit(ctx, text, maxW, size, weight){
+  let s = size;
+  do { ctx.font = weight + ' ' + s + 'px system-ui, Arial, sans-serif'; s -= 2; } while (ctx.measureText(text).width > maxW && s > 18);
+}
+function dibujarImagen(){
+  const W = 1080, H = 1500, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#141b45'); g.addColorStop(1,'#0a0f28');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  ctx.textAlign = 'center'; ctx.fillStyle = '#ffd24a';
+  fit(ctx, 'GRAN RIFA', 940, 96, '800'); ctx.fillText('GRAN RIFA', W/2, 120);
+  ctx.fillStyle = '#ffffff';
+  fit(ctx, (config.premio || 'Premio').toUpperCase(), 940, 80, '800'); ctx.fillText((config.premio || 'Premio').toUpperCase(), W/2, 215);
+
+  const precio = Number(config.precio) || 0;
+  ctx.fillStyle = '#9fb0ff';
+  const l3 = [precio ? 'Boleto: ' + money(precio) : '', config.fecha ? 'Sorteo: ' + config.fecha : ''].filter(Boolean).join('   •   ');
+  if (l3){ fit(ctx, l3, 940, 44, '600'); ctx.fillText(l3, W/2, 285); }
+
+  const libres = boletos.filter(b => b.estado === 'Libre').length;
+  ctx.fillStyle = '#1fb36b'; fit(ctx, 'Quedan ' + libres + ' boletos disponibles', 940, 46, '700');
+  ctx.fillText('Quedan ' + libres + ' boletos disponibles', W/2, 350);
+
+  const x0 = 60, y0 = 390, cell = 96, gap = 0;
+  boletos.forEach((b, i) => {
+    const col = i % 10, row = Math.floor(i / 10);
+    const x = x0 + col * cell + 4, y = y0 + row * cell + 4, s = cell - 8;
+    const libre = b.estado === 'Libre';
+    ctx.fillStyle = libre ? '#1fb36b' : '#232b55';
+    rr(ctx, x, y, s, s, 14); ctx.fill();
+    ctx.fillStyle = libre ? '#ffffff' : '#4b568c';
+    ctx.font = (libre ? '800 ' : '600 ') + '40px system-ui, Arial, sans-serif';
+    ctx.textBaseline = 'middle'; ctx.fillText(String(b.n), x + s/2, y + s/2 + 2);
+    if (!libre){
+      ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x+14, y+s-14); ctx.lineTo(x+s-14, y+14); ctx.stroke();
+    }
+  });
+  ctx.textBaseline = 'alphabetic';
+
+  const yy = y0 + 10 * cell + 50;
+  ctx.fillStyle = '#1fb36b'; rr(ctx, 270, yy-26, 34, 34, 8); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '600 28px system-ui, Arial'; ctx.fillText('Disponible', 316, yy);
+  ctx.fillStyle = '#232b55'; rr(ctx, 560, yy-26, 34, 34, 8); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText('Apartado / vendido', 606, yy);
+
+  ctx.textAlign = 'center';
+  if (config.contacto){ ctx.fillStyle = '#ffd24a'; fit(ctx, config.contacto, 940, 44, '700'); ctx.fillText(config.contacto, W/2, yy + 75); }
+  if (config.nota){ ctx.fillStyle = '#9fb0ff'; fit(ctx, config.nota, 940, 28, '500'); ctx.fillText(config.nota, W/2, yy + 125); }
+  return cv;
+}
+let imgBlob = null;
+$('bImagen').onclick = () => {
+  const cv = dibujarImagen();
+  $('imgPrev').src = cv.toDataURL('image/png');
+  cv.toBlob(b => imgBlob = b, 'image/png');
+  $('mImagen').classList.add('show');
+};
+$('iCerrar').onclick = () => cerrar('mImagen');
+$('iDescargar').onclick = () => {
+  const a = document.createElement('a'); a.href = $('imgPrev').src;
+  a.download = 'boletos-libres-' + new Date().toISOString().slice(0,10) + '.png'; a.click();
+};
+$('iCompartir').onclick = async () => {
+  try{
+    const f = new File([imgBlob], 'boletos-libres.png', { type:'image/png' });
+    if (navigator.canShare && navigator.canShare({ files:[f] })) await navigator.share({ files:[f], title:'Boletos libres' });
+    else toast('Tu navegador no permite compartir; usa Descargar');
+  }catch(e){}
+};
+
+/* ====== TABS y arranque ====== */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  tab = b.dataset.t;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  render();
+});
+$('bRefrescar').onclick = cargar;
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); }));
+cargar();
+</script>
+</body>
+</html>
