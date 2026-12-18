@@ -135,7 +135,7 @@
     <button class="sec" id="iCerrar">Cerrar</button>
     <button id="iDescargar">⬇️ Descargar</button>
   </div>
-  <div class="btns"><button id="iCompartir" class="sec">📤 Compartir</button></div>
+  <div class="btns"><button id="iCompartir" class="sec">📤 Compartir</button><button id="iCopiar" class="sec">📋 Copiar cuenta</button></div>
 </div></div>
 
 <div id="msg"></div>
@@ -313,52 +313,99 @@ function fit(ctx, text, maxW, size, weight){
   let s = size;
   do { ctx.font = weight + ' ' + s + 'px system-ui, Arial, sans-serif'; s -= 2; } while (ctx.measureText(text).width > maxW && s > 18);
 }
+const BANCO = { banco:'Bancomer', cuenta:'4152 3143 6856 9441', titular:'Alejando Lucero' };
+
 function dibujarImagen(){
-  const W = 1080, H = 1500, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const W = 1080, H = 2050, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#141b45'); g.addColorStop(1,'#0a0f28');
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0e4a35'); g.addColorStop(1,'#051f17');
   ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
 
-  ctx.textAlign = 'center'; ctx.fillStyle = '#ffd24a';
-  fit(ctx, 'GRAN RIFA', 940, 96, '800'); ctx.fillText('GRAN RIFA', W/2, 120);
-  ctx.fillStyle = '#ffffff';
-  fit(ctx, (config.premio || 'Premio').toUpperCase(), 940, 80, '800'); ctx.fillText((config.premio || 'Premio').toUpperCase(), W/2, 215);
+  // nieve
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 160; i++){
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.25 + rnd()*0.6) + ')';
+    ctx.beginPath(); ctx.arc(rnd()*W, rnd()*H, 1.5 + rnd()*4, 0, 7); ctx.fill();
+  }
+
+  // guirnalda de luces
+  const colores = ['#ff3b3b','#ffd24a','#3be07a','#4aa8ff','#ff7ad9'];
+  ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 4; ctx.beginPath();
+  for (let x = 0; x <= W; x += 10){ const y = 34 + Math.sin(x/W*Math.PI*6)*18; x ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+  ctx.stroke();
+  for (let i = 0; i < 14; i++){
+    const x = 40 + i*(W-80)/13, y = 34 + Math.sin(x/W*Math.PI*6)*18 + 10, c = colores[i % 5];
+    const rg = ctx.createRadialGradient(x, y+16, 2, x, y+16, 40); rg.addColorStop(0, c+'aa'); rg.addColorStop(1, c+'00');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y+16, 40, 0, 7); ctx.fill();
+    ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y+18, 11, 17, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#333'; ctx.fillRect(x-5, y-2, 10, 8);
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd24a'; fit(ctx, '🎄 RIFA NAVIDEÑA 🎄', 960, 90, '800'); ctx.fillText('🎄 RIFA NAVIDEÑA 🎄', W/2, 170);
+  const premio = (config.premio || 'Premio').toUpperCase();
+  ctx.fillStyle = '#ffffff'; fit(ctx, premio, 940, 96, '800'); ctx.fillText(premio, W/2, 270);
 
   const precio = Number(config.precio) || 0;
-  ctx.fillStyle = '#9fb0ff';
   const l3 = [precio ? 'Boleto: ' + money(precio) : '', config.fecha ? 'Sorteo: ' + config.fecha : ''].filter(Boolean).join('   •   ');
-  if (l3){ fit(ctx, l3, 940, 44, '600'); ctx.fillText(l3, W/2, 285); }
+  if (l3){ ctx.fillStyle = '#ffe9a8'; fit(ctx, l3, 940, 46, '700'); ctx.fillText(l3, W/2, 340); }
 
-  const libres = boletos.filter(b => b.estado === 'Libre').length;
-  ctx.fillStyle = '#1fb36b'; fit(ctx, 'Quedan ' + libres + ' boletos disponibles', 940, 46, '700');
-  ctx.fillText('Quedan ' + libres + ' boletos disponibles', W/2, 350);
+  // barra de avance
+  const vendidos = boletos.filter(b => b.estado !== 'Libre').length, libres = 100 - vendidos;
+  const bx = 120, bw = 840, by = 375;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(ctx, bx, by, bw, 26, 13); ctx.fill();
+  if (vendidos){ const gg = ctx.createLinearGradient(bx,0,bx+bw,0); gg.addColorStop(0,'#ffd24a'); gg.addColorStop(1,'#ff8a3b');
+    ctx.fillStyle = gg; rr(ctx, bx, by, Math.max(26, bw*vendidos/100), 26, 13); ctx.fill(); }
+  ctx.fillStyle = '#fff'; fit(ctx, 'Vendidos ' + vendidos + '%  •  ¡Quedan ' + libres + ' boletos!', 940, 40, '800');
+  ctx.fillText('Vendidos ' + vendidos + '%  •  ¡Quedan ' + libres + ' boletos!', W/2, 445);
 
-  const x0 = 60, y0 = 390, cell = 96, gap = 0;
+  // tablero
+  const x0 = 60, y0 = 480, cell = 96;
   boletos.forEach((b, i) => {
     const col = i % 10, row = Math.floor(i / 10);
-    const x = x0 + col * cell + 4, y = y0 + row * cell + 4, s = cell - 8;
-    const libre = b.estado === 'Libre';
-    ctx.fillStyle = libre ? '#1fb36b' : '#232b55';
-    rr(ctx, x, y, s, s, 14); ctx.fill();
-    ctx.fillStyle = libre ? '#ffffff' : '#4b568c';
-    ctx.font = (libre ? '800 ' : '600 ') + '40px system-ui, Arial, sans-serif';
+    const x = x0 + col*cell + 4, y = y0 + row*cell + 4, s = cell - 8, libre = b.estado === 'Libre';
+    if (libre){
+      const cg = ctx.createLinearGradient(x, y, x, y+s); cg.addColorStop(0,'#e63946'); cg.addColorStop(1,'#a4161a');
+      ctx.fillStyle = cg; rr(ctx, x, y, s, s, 16); ctx.fill();
+      ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3; rr(ctx, x+1.5, y+1.5, s-3, s-3, 15); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '800 40px system-ui, Arial, sans-serif';
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,.38)'; rr(ctx, x, y, s, s, 16); ctx.fill();
+      ctx.fillStyle = '#3f7a62'; ctx.font = '600 38px system-ui, Arial, sans-serif';
+    }
     ctx.textBaseline = 'middle'; ctx.fillText(String(b.n), x + s/2, y + s/2 + 2);
     if (!libre){
-      ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(x+14, y+s-14); ctx.lineTo(x+s-14, y+14); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x+16, y+s-16); ctx.lineTo(x+s-16, y+16); ctx.stroke();
     }
   });
   ctx.textBaseline = 'alphabetic';
 
-  const yy = y0 + 10 * cell + 50;
-  ctx.fillStyle = '#1fb36b'; rr(ctx, 270, yy-26, 34, 34, 8); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '600 28px system-ui, Arial'; ctx.fillText('Disponible', 316, yy);
-  ctx.fillStyle = '#232b55'; rr(ctx, 560, yy-26, 34, 34, 8); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.fillText('Apartado / vendido', 606, yy);
+  // leyenda
+  const yl = y0 + 10*cell + 48;
+  ctx.fillStyle = '#d62839'; rr(ctx, 250, yl-26, 34, 34, 8); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '700 28px system-ui, Arial'; ctx.fillText('Disponible', 296, yl);
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(ctx, 560, yl-26, 34, 34, 8); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText('Apartado / vendido', 606, yl);
 
+  // panel de pago
+  const py = yl + 40, ph = 250;
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; rr(ctx, 60, py, 960, ph, 28); ctx.fill();
+  ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 4; ctx.setLineDash([14, 10]); rr(ctx, 60, py, 960, ph, 28); ctx.stroke(); ctx.setLineDash([]);
   ctx.textAlign = 'center';
-  if (config.contacto){ ctx.fillStyle = '#ffd24a'; fit(ctx, config.contacto, 940, 44, '700'); ctx.fillText(config.contacto, W/2, yy + 75); }
-  if (config.nota){ ctx.fillStyle = '#9fb0ff'; fit(ctx, config.nota, 940, 28, '500'); ctx.fillText(config.nota, W/2, yy + 125); }
+  ctx.fillStyle = '#ffd24a'; ctx.font = '800 36px system-ui, Arial'; ctx.fillText('💳 DEPOSITA O TRANSFIERE A', W/2, py + 58);
+  ctx.fillStyle = '#ffffff'; fit(ctx, BANCO.cuenta, 880, 84, '800'); ctx.fillText(BANCO.cuenta, W/2, py + 150);
+  ctx.fillStyle = '#ffe9a8'; fit(ctx, BANCO.banco + '  •  ' + BANCO.titular, 880, 42, '700');
+  ctx.fillText(BANCO.banco + '  •  ' + BANCO.titular, W/2, py + 210);
+
+  // pie
+  let fy = py + ph + 62;
+  ctx.fillStyle = '#ffffff'; fit(ctx, '📲 Aparta tu número y manda tu comprobante', 940, 38, '700');
+  ctx.fillText('📲 Aparta tu número y manda tu comprobante', W/2, fy); fy += 56;
+  if (config.contacto){ ctx.fillStyle = '#ffd24a'; fit(ctx, config.contacto, 940, 50, '800'); ctx.fillText(config.contacto, W/2, fy); fy += 56; }
+  if (config.nota){ ctx.fillStyle = '#b9d9cc'; fit(ctx, config.nota, 940, 28, '500'); ctx.fillText(config.nota, W/2, fy); fy += 50; }
+  ctx.fillStyle = '#ff6b6b'; fit(ctx, '🎅 ¡Feliz Navidad y mucha suerte! 🎁', 940, 44, '800');
+  ctx.fillText('🎅 ¡Feliz Navidad y mucha suerte! 🎁', W/2, fy);
   return cv;
 }
 let imgBlob = null;
@@ -373,6 +420,7 @@ $('iDescargar').onclick = () => {
   const a = document.createElement('a'); a.href = $('imgPrev').src;
   a.download = 'boletos-libres-' + new Date().toISOString().slice(0,10) + '.png'; a.click();
 };
+$('iCopiar').onclick = () => { navigator.clipboard.writeText(BANCO.cuenta.replace(/\s/g,'')).then(()=>toast('Cuenta copiada')); };
 $('iCompartir').onclick = async () => {
   try{
     const f = new File([imgBlob], 'boletos-libres.png', { type:'image/png' });
